@@ -44,6 +44,9 @@
 
 <body>
 
+  <canvas id="cosmos" aria-hidden="true"></canvas>
+  <div id="cosmosToast" class="cosmos-toast" role="status" aria-live="polite"></div>
+
   <div class="top-bezel">
     <button id="mobileMenuTrigger" class="mobile-menu-trigger" aria-label="Toggle menu" aria-expanded="false"
       aria-controls="mobileNav">
@@ -88,16 +91,47 @@
       <kbd class="cmdk-key">K</kbd>
     </button>
 
-    <button id="themeToggle" class="theme-toggle" aria-label="Toggle theme" title="Toggle theme">
-      <svg class="icon-sun" viewBox="0 0 24 24" width="16" height="16">
+    <div class="theme-menu-wrap">
+      <button id="themeToggle" class="theme-toggle" aria-label="Choose theme" title="Theme" aria-haspopup="true" aria-expanded="false" aria-controls="themeMenu">
+        <svg class="icon-sun" viewBox="0 0 24 24" width="16" height="16">
+          <path fill="currentColor"
+            d="M12 4.5a1 1 0 0 1-1-1V2a1 1 0 1 1 2 0v1.5a1 1 0 0 1-1 1Zm0 17a1 1 0 0 1 1 1V24a1 1 0 1 1-2 0v-1.5a1 1 0 0 1 1-1ZM4.5 12a1 1 0 0 1-1 1H2a1 1 0 1 1 0-2h1.5a1 1 0 0 1 1 1Zm17 0a1 1 0 0 1 1-1H24a1 1 0 1 1 0 2h-1.5a1 1 0 0 1-1-1ZM6.3 6.3a1 1 0 0 1-1.4 0L3.8 5.2a1 1 0 1 1 1.4-1.4l1.1 1.1a1 1 0 0 1 0 1.4Zm12.7 12.7a1 1 0 0 1-1.4 0l-1.1-1.1a1 1 0 1 1 1.4-1.4l1.1 1.1a1 1 0 0 1 0 1.4ZM6.3 17.7l-1.1 1.1a1 1 0 1 1-1.4-1.4l1.1-1.1a1 1 0 1 1 1.4 1.4Zm12.7-12.7-1.1 1.1a1 1 0 1 1-1.4-1.4l1.1-1.1a1 1 0 0 1 1.4 1.4ZM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10Z" />
+        </svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" width="16" height="16">
+          <path fill="currentColor"
+            d="M20.8 14.5a9 9 0 1 1-11.3-11.3.7.7 0 0 1 .9.9A7.2 7.2 0 0 0 19.9 13.6a.7.7 0 0 1 .9.9Z" />
+        </svg>
+        <svg class="icon-cosmos" viewBox="0 0 24 24" width="16" height="16">
+          <path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"
+            d="M19 14.5A8 8 0 1 1 9.5 5a6.2 6.2 0 0 0 9.5 9.5Z" />
+          <path fill="currentColor"
+            d="M18 3l.8 1.9L20.7 6l-1.9.8L18 8.7l-.8-1.9L15.3 6l1.9-1.1L18 3ZM22 10l.5 1.2 1.2.5-1.2.5L22 13.4l-.5-1.2-1.2-.5 1.2-.5L22 10Z" />
+        </svg>
+      </button>
+
+      <div id="themeMenu" class="theme-menu" role="group" aria-label="Choose theme" hidden>
+        <button type="button" class="theme-option" data-mode="light" aria-label="Light" title="Light" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="16" height="16">
         <path fill="currentColor"
           d="M12 4.5a1 1 0 0 1-1-1V2a1 1 0 1 1 2 0v1.5a1 1 0 0 1-1 1Zm0 17a1 1 0 0 1 1 1V24a1 1 0 1 1-2 0v-1.5a1 1 0 0 1 1-1ZM4.5 12a1 1 0 0 1-1 1H2a1 1 0 1 1 0-2h1.5a1 1 0 0 1 1 1Zm17 0a1 1 0 0 1 1-1H24a1 1 0 1 1 0 2h-1.5a1 1 0 0 1-1-1ZM6.3 6.3a1 1 0 0 1-1.4 0L3.8 5.2a1 1 0 1 1 1.4-1.4l1.1 1.1a1 1 0 0 1 0 1.4Zm12.7 12.7a1 1 0 0 1-1.4 0l-1.1-1.1a1 1 0 1 1 1.4-1.4l1.1 1.1a1 1 0 0 1 0 1.4ZM6.3 17.7l-1.1 1.1a1 1 0 1 1-1.4-1.4l1.1-1.1a1 1 0 1 1 1.4 1.4Zm12.7-12.7-1.1 1.1a1 1 0 1 1-1.4-1.4l1.1-1.1a1 1 0 0 1 1.4 1.4ZM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10Z" />
       </svg>
-      <svg class="icon-moon" viewBox="0 0 24 24" width="16" height="16">
+        </button>
+        <button type="button" class="theme-option" data-mode="dark" aria-label="Dark" title="Dark" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="16" height="16">
         <path fill="currentColor"
           d="M20.8 14.5a9 9 0 1 1-11.3-11.3.7.7 0 0 1 .9.9A7.2 7.2 0 0 0 19.9 13.6a.7.7 0 0 1 .9.9Z" />
       </svg>
-    </button>
+        </button>
+        <button type="button" class="theme-option" data-mode="cosmos" aria-label="Dark Mythical" title="Dark Mythical" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="16" height="16">
+        <path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"
+          d="M19 14.5A8 8 0 1 1 9.5 5a6.2 6.2 0 0 0 9.5 9.5Z" />
+        <path fill="currentColor"
+          d="M18 3l.8 1.9L20.7 6l-1.9.8L18 8.7l-.8-1.9L15.3 6l1.9-1.1L18 3ZM22 10l.5 1.2 1.2.5-1.2.5L22 13.4l-.5-1.2-1.2-.5 1.2-.5L22 10Z" />
+      </svg>
+        </button>
+      </div>
+    </div>
   </div>
 
   <nav id="mobileNav" class="mobile-nav" aria-label="Mobile section navigation" hidden>
@@ -131,7 +165,7 @@
               <svg viewBox="0 0 24 24" width="12" height="12"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 7h18v12H3zM8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
               Now
             </span>
-            <span class="meta-value">Former SWE Intern, Azure Data&nbsp;Migration @ Microsoft</span>
+            <span class="meta-value">Incoming Intern @BlackRock, Former&nbsp;SWE Intern @Microsoft</span>
           </div>
           <div class="meta-row">
             <span class="meta-label">
@@ -161,7 +195,7 @@
               Email
             </span>
             <button class="meta-value link reveal-btn" type="button" data-reveal="email"
-              data-value="f20232010@hyderabad.bits-pilani.ac.in" aria-label="Reveal email address">Click to reveal</button>
+              data-value="rakshita.vijay1@gmail.com" aria-label="Reveal email address">Click to reveal</button>
           </div>
           <div class="meta-row">
             <span class="meta-label">
@@ -211,19 +245,16 @@
       <section id="about" class="section">
         <h2 class="section-title"><span class="section-eyebrow">01</span>About</h2>
         <div class="prose">
-          <p>I'm a final year Computer Science Engineering student at BITS Pilani, Hyderabad, with a habit of picking projects
-            apart down to the data structure underneath.</p>
-          <p>I've interned at Microsoft and CultureVo, and built independent projects spanning graph neural networks,
-            multi-agent AI systems, and full-stack apps. These experiences taught me how to build systems that hold up under
-            real constraints - correctness, scale, and users who depend on them working.</p>
-          <p>I served as my school's valedictorian, which fostered a habit of leading from the front early on. That's carried
-            into college, where I've been an active member of my department and taken on organizing roles across multiple clubs
-            and committees.</p>
-          <p>Outside of internships, I love playing table tennis and cycling, working on a crochet pattern, or getting lost in
-            a mystery or fantasy novel.</p>
-          <p>Right now, I'm focused on deepening my grasp of the systems underneath the AI layer - data pipelines, backend
-            infrastructure, distributed systems - and I'm looking for SDE and applied ML roles where I can keep taking things
-            apart to understand how they hold together.</p>
+          <p>I'm a final-year Computer Science student at BITS Pilani, Hyderabad, focused on backend systems and the infrastructure
+            that keeps AI products dependable.</p>
+          <p>I've interned on Microsoft's Azure Data Migration team and at CultureVo, and I build independent projects across graph
+            neural networks, multi-agent AI systems and full-stack applications. What connects them is a focus on making systems
+            correct and reliable when real users depend on them.</p>
+          <p>In college, I've been an active member of my department and have held organizing roles in several clubs and committees.
+            Away from the screen, I play table tennis, cycle, crochet, and read novels, primarily mystery and fantasy.</p>
+          <p>In January 2027, I join BlackRock in Mumbai as an Aladdin Application Engineer. I'm looking forward to applying what
+            I've learned about data infrastructure and applied ML to a platform that large institutions rely on, and to growing into
+            an engineer others can depend on.</p>
         </div>
       </section>
 
@@ -234,7 +265,7 @@
             <h3>BITS Pilani, Hyderabad Campus</h3>
             <span class="entry-period">2023 - 2027</span>
           </div>
-          <p class="entry-sub">B.E. Computer Science Engineering &middot; CGPA 8.64</p>
+          <p class="entry-sub">B.E. Computer Science Engineering &middot; CGPA: 8.64</p>
           <div class="tag-row">
             <span class="tag">Operating Systems</span>
             <span class="tag">Computer Networks</span>

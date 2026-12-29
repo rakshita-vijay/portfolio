@@ -44,6 +44,25 @@ def esc(text: str) -> str:
 def get_text(node):
     return node.get_text(" ", strip=True) if node else ""
 
+def reveal_value(soup, kind, href_prefix):
+    """Email/phone are click-to-reveal buttons: the real value lives in data-value.
+    Falls back to a plain mailto:/tel: link if the markup ever changes back."""
+    el = soup.select_one('[data-reveal="%s"]' % kind)
+    if el and el.get("data-value"):
+        return el["data-value"].strip()
+    a = soup.select_one('a[href^="%s"]' % href_prefix)
+    return a["href"][len(href_prefix):].strip() if a else ""
+
+def format_phone(raw):
+    """+919360341628 -> +91 93603 41628 (Indian numbers); anything else unchanged."""
+    m = re.fullmatch(r"\+91(\d{5})(\d{5})", re.sub(r"[\s-]", "", raw))
+    return "+91 %s %s" % m.groups() if m else raw
+
+def handle(url):
+    """https://github.com/rakshita-vijay -> rakshita-vijay"""
+    parts = [p for p in url.split("?")[0].split("/") if p]
+    return parts[-1] if parts else url
+
 def parse_portfolio(html_path: Path):
     soup = BeautifulSoup(html_path.read_text(encoding="utf-8"), "html.parser")
     data = {}
@@ -57,6 +76,8 @@ def parse_portfolio(html_path: Path):
         value = get_text(row.select_one(".meta-value"))
         meta[label] = value
     data["meta"] = meta
+    data["email"] = reveal_value(soup, "email", "mailto:")
+    data["phone"] = format_phone(reveal_value(soup, "tel", "tel:"))
 
     socials = []
     for a in soup.select(".social-row a.social-btn"):
@@ -93,26 +114,27 @@ def parse_portfolio(html_path: Path):
 
 def build_tex(data: dict) -> str:
     name = esc(data["name"])
-    meta = data["meta"]
-    email = ""
-    phone = ""
-    for label, val in meta.items():
-        if label.lower() == "reach":
-            email = val
-        if label.lower() == "phone":
-            phone = val
+    email = data["email"]
+    phone = data["phone"]
 
-    # contact line: phone | email | linkedin | github ... (Jake's-template style,
-    # each piece underlined/clickable, separated by "$|$")
+    # contact line: phone  email  linkedin  github, each with an icon,
+    # links underlined (hidelinks keeps them black)
+    ICONS = {"linkedin": "faLinkedin", "github": "faGithub"}
     contact_pieces = []
     if phone:
-        contact_pieces.append(esc(phone))
+        contact_pieces.append(f"\\seticon{{faPhone}}\\ {esc(phone)}")
     if email:
-        contact_pieces.append(f"\\href{{mailto:{email}}}{{\\underline{{{esc(email)}}}}}")
-    for s in data["socials"]:
-        if s.get("href"):
+        contact_pieces.append(f"\\href{{mailto:{email}}}{{\\seticon{{faEnvelope}}\\ \\underline{{{esc(email)}}}}}")
+    socials = sorted(data["socials"], key=lambda s: s["label"].lower() != "linkedin")  # LinkedIn first
+    for s in socials:
+        if not s.get("href"):
+            continue
+        icon = ICONS.get(s["label"].lower())
+        if icon:
+            contact_pieces.append(f"\\href{{{s['href']}}}{{\\seticon{{{icon}}}\\ \\underline{{{esc(handle(s['href']))}}}}}")
+        else:
             contact_pieces.append(f"\\href{{{s['href']}}}{{\\underline{{{esc(s['label'])}}}}}")
-    contact_line = " $|$ ".join(contact_pieces)
+    contact_line = " \\quad ".join(contact_pieces)
 
     header = r"""
 \begin{center}
@@ -214,6 +236,8 @@ def build_tex(data: dict) -> str:
 \usepackage{fancyhdr}
 \usepackage[english]{babel}
 \usepackage{tabularx}
+\usepackage{fontawesome5}
+\newcommand{\seticon}[1]{{\csname #1\endcsname}}
 \input{glyphtounicode}
 
 \pagestyle{fancy}

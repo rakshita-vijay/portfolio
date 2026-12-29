@@ -20,6 +20,7 @@ Requires: beautifulsoup4  (pip install beautifulsoup4 --break-system-packages)
           a LaTeX install with pdflatex on PATH
 """
 
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -59,15 +60,30 @@ def entry_block(article):
         "tags": tags,
     }
 
+def reveal_value(soup, kind, href_prefix):
+    """Email/phone are click-to-reveal buttons: the real value lives in data-value.
+    Falls back to a plain mailto:/tel: link if the markup ever changes back."""
+    el = soup.select_one('[data-reveal="%s"]' % kind)
+    if el and el.get("data-value"):
+        return el["data-value"].strip()
+    a = soup.select_one('a[href^="%s"]' % href_prefix)
+    return a["href"][len(href_prefix):].strip() if a else ""
+
+def format_phone(raw):
+    """+919360341628 -> +91 93603 41628 (Indian numbers); anything else unchanged."""
+    m = re.fullmatch(r"\+91(\d{5})(\d{5})", re.sub(r"[\s-]", "", raw))
+    return "+91 %s %s" % m.groups() if m else raw
+
+def handle(url):
+    """https://github.com/rakshita-vijay -> rakshita-vijay"""
+    parts = [p for p in url.split("?")[0].split("/") if p]
+    return parts[-1] if parts else url
+
 def extract(soup):
-    meta = {row.select_one(".meta-label").get_text(): row.select_one(".meta-value").get_text()
-            for row in soup.select(".meta-row")}
-    email_link = soup.select_one(".meta-row a.meta-value")
     return {
         "name": soup.select_one(".name").get_text(),
-        "tagline": soup.select_one(".tagline").get_text(),
-        "based": meta.get("Based", ""),
-        "email": email_link.get_text() if email_link else "",
+        "email": reveal_value(soup, "email", "mailto:"),
+        "phone": format_phone(reveal_value(soup, "tel", "tel:")),
         "socials": {a.get_text(strip=True): a["href"] for a in soup.select(".social-row a")},
         "about": [p.get_text() for p in soup.select("#about .prose p")],
         "education": [entry_block(e) for e in soup.select("#education .entry")],
@@ -87,6 +103,8 @@ PREAMBLE = r"""\documentclass[10pt,letterpaper]{article}
 \usepackage{hyperref}
 \usepackage{xcolor}
 \usepackage[T1]{fontenc}
+\usepackage{fontawesome5}
+\newcommand{\seticon}[1]{{\csname #1\endcsname}}
 \pagestyle{empty}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0pt}
@@ -122,19 +140,28 @@ def entries_section(title, entries):
 def build_tex(d):
     L = [PREAMBLE]
 
-    L.append(r"\begin{center}")
-    L.append(r"{\LARGE \bfseries %s}\\[2pt]" % esc(d["name"]))
-    L.append(r"{\small %s}\\[2pt]" % esc(d["tagline"]))
-    bits = []
-    if d["based"]:
-        bits.append(esc(d["based"]))
+    # header: name, then  phone | email | linkedin | github  with icons
+    ICONS = {"linkedin": "faLinkedin", "github": "faGithub"}
+    pieces = []
+    if d["phone"]:
+        pieces.append(r"\seticon{faPhone}\ %s" % esc(d["phone"]))
     if d["email"]:
-        bits.append(r"\href{mailto:%s}{%s}" % (d["email"], esc(d["email"])))
-    for label, url in d["socials"].items():
-        bits.append(r"\href{%s}{%s}" % (url, esc(label)))
-    L.append(r"{\small " + " ~$\\vert$~ ".join(bits) + r"}")
+        pieces.append(r"\href{mailto:%s}{\seticon{faEnvelope}\ \underline{%s}}" % (d["email"], esc(d["email"])))
+    socials = sorted(d["socials"].items(), key=lambda kv: kv[0].lower() != "linkedin")  # LinkedIn first
+    for label, url in socials:
+        icon = ICONS.get(label.lower())
+        shown = esc(handle(url))
+        if icon:
+            pieces.append(r"\href{%s}{\seticon{%s}\ \underline{%s}}" % (url, icon, shown))
+        else:
+            pieces.append(r"\href{%s}{\underline{%s}}" % (url, esc(label)))
+    L.append(r"\begin{center}")
+    L.append(r"\hypersetup{urlcolor=black}")  # header links black + underlined
+    L.append(r"\textbf{\huge %s} \\ \vspace{1pt}" % esc(d["name"]))
+    L.append(r"\small " + r" \quad ".join(pieces))
+    L.append(r"\hypersetup{urlcolor=linkcol}")
     L.append(r"\end{center}")
-    L.append(r"\vspace{-4pt}")
+    L.append(r"\vspace{4pt}")
 
     if d["about"]:
         L.append(r"\section*{About}")

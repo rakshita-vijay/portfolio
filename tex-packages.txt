@@ -4,3 +4,4 @@ fancyhdr
 enumitem
 tools
 collection-fontsrecommended
+fontawesome5

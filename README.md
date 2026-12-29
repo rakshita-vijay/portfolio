@@ -43,6 +43,7 @@ which python3      # macOS/Linux
 # where python      # Windows
 
 python3 -m pip install -r requirements.txt
+sudo tlmgr install $(cat tex-packages.txt)
 
 deactivate
 ```

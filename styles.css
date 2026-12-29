@@ -42,6 +42,65 @@
   --shadow: 0 1px 2px rgba(0,0,0,0.35), 0 14px 32px -14px rgba(0,0,0,0.6);
 }
 
+/* ---------- dark mythical (cosmos) ---------- */
+[data-cosmos="on"]{
+  --bg: transparent;
+  --surface: rgba(22,18,52,0.45);
+  --surface-2: rgba(44,36,100,0.45);
+  --line: rgba(160,150,255,0.22);
+  --accent: #A78BFA;
+  --accent-ink: #D6C9FF;
+  --accent-soft: rgba(167,139,250,0.16);
+  --graph: #7FA6FF;
+  --graph-soft: rgba(127,166,255,0.16);
+  --shadow: 0 8px 32px -12px rgba(8,6,36,0.75);
+}
+html[data-cosmos="on"]{
+  background: radial-gradient(ellipse at 50% 40%, #1b1452 0%, #0c0a26 55%, #05040f 100%) fixed;
+}
+#cosmos{
+  position: fixed; inset: 0;
+  width: 100%; height: 100%;
+  z-index: -1;
+  pointer-events: none;
+  display: none;
+}
+[data-cosmos="on"] #cosmos{ display: block; }
+[data-cosmos="on"] :is(.resume-pill, .mobile-menu-trigger, .resume-menu, .theme-menu, .theme-toggle, .cmdk-trigger,
+  .scroll-top, .proj-btn, .social-btn, .stack-chip, .graph-hero){
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+[data-cosmos="on"] .cmdk-panel{
+  background: rgba(16,13,42,0.9);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+[data-cosmos="on"] .mobile-nav,
+[data-cosmos="on"] .theme-menu,
+[data-cosmos="on"] .resume-menu{
+  background: rgba(16,13,42,0.9);
+}
+
+.cosmos-toast{
+  position: fixed;
+  left: 50%; bottom: 24px;
+  transform: translate(-50%, 12px);
+  z-index: 120;
+  max-width: min(420px, 90vw);
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(16,13,42,0.92);
+  color: #D6C9FF;
+  font-size: 0.8rem;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .25s ease, transform .25s ease;
+}
+.cosmos-toast.show{ opacity: 1; transform: translate(-50%, 0); }
+
 *{ box-sizing: border-box; }
 html{ scroll-behavior: smooth; }
 
@@ -113,6 +172,40 @@ a{ color: inherit; text-decoration: none; }
 /* ---------- mobile nav panel ---------- */
 .mobile-nav{ display: none; }
 
+/* ---------- theme popup ---------- */
+.theme-menu-wrap{ position: relative; }
+.theme-menu{
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  box-shadow: var(--shadow);
+  z-index: 55;
+}
+.theme-menu[hidden]{ display: none; }
+.theme-option{
+  position: relative;
+  width: 36px; height: 30px;
+  border: none; background: none;
+  border-radius: 999px;
+  color: var(--ink-faint);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+}
+.theme-option + .theme-option::before{
+  content: "";
+  position: absolute; left: -2px; top: 8px; bottom: 8px;
+  width: 1px; background: var(--line);
+}
+.theme-option:hover{ background: var(--surface-2); color: var(--ink); }
+.theme-option[aria-pressed="true"]{ background: var(--accent-soft); color: var(--accent-ink); }
+
 /* ---------- resume / vCard dropdown ---------- */
 .resume-menu-wrap{ position: relative; }
 .resume-menu{
@@ -164,9 +257,12 @@ a{ color: inherit; text-decoration: none; }
   cursor: pointer;
   box-shadow: var(--shadow);
 }
-.theme-toggle .icon-moon{ display: none; }
+.theme-toggle .icon-moon,
+.theme-toggle .icon-cosmos{ display: none; }
 [data-theme="dark"] .theme-toggle .icon-sun{ display: none; }
 [data-theme="dark"] .theme-toggle .icon-moon{ display: block; }
+[data-cosmos="on"] .theme-toggle .icon-moon{ display: none; }
+[data-cosmos="on"] .theme-toggle .icon-cosmos{ display: block; }
 
 /* ---------- cmdk trigger ---------- */
 .cmdk-trigger{
