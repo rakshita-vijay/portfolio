@@ -63,8 +63,19 @@ def handle(url):
     parts = [p for p in url.split("?")[0].split("/") if p]
     return parts[-1] if parts else url
 
+def skill_groups(soup):
+    """Anything on the page tagged data-group="Label" becomes a "Label: a, b, c" line,
+    in page order. data-resume="Full Name" overrides the chip text for the resume."""
+    groups = {}
+    for el in soup.select("[data-group]"):
+        item = " ".join((el.get("data-resume") or el.get_text()).split())
+        groups.setdefault(" ".join(el["data-group"].split()), []).append(item)
+    return [(k, ", ".join(v)) for k, v in groups.items()]
+
 def parse_portfolio(html_path: Path):
     soup = BeautifulSoup(html_path.read_text(encoding="utf-8"), "html.parser")
+    for el in soup.select("[data-resume-skip]"):  # shown on the site, left off the resume
+        el.decompose()
     data = {}
 
     data["name"] = get_text(soup.select_one(".id-block .name"))
@@ -107,6 +118,7 @@ def parse_portfolio(html_path: Path):
     data["projects"] = parse_entries("projects")
     data["leadership"] = parse_entries("leadership")
     data["extras"] = parse_entries("extras")
+    data["skills"] = skill_groups(soup)
     data["stack"] = [get_text(s) for s in soup.select("#stack .stack-chip")]
 
     return data
@@ -216,10 +228,14 @@ def build_tex(data: dict) -> str:
             body += subheading_entry(e)
         body += "  \\resumeSubHeadingListEnd\n"
 
-    if data["stack"]:
+    if data["skills"] or data["stack"]:
         body += section("Technical Skills")
         body += "  \\begin{itemize}[leftmargin=0.15in, label={}]\n"
-        body += f"    \\small{{\\item{{\\textbf{{Skills}}{{: {esc(', '.join(data['stack']))}}}}}}}\n"
+        if data["skills"]:
+            for k, v in data["skills"]:
+                body += f"    \\small{{\\item{{\\textbf{{{esc(k)}}}: {esc(v)}}}}}\n"
+        else:
+            body += f"    \\small{{\\item{{\\textbf{{Skills}}{{: {esc(', '.join(data['stack']))}}}}}}}\n"
         body += "  \\end{itemize}\n"
 
     preamble = r"""

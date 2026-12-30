@@ -79,6 +79,15 @@ def handle(url):
     parts = [p for p in url.split("?")[0].split("/") if p]
     return parts[-1] if parts else url
 
+def skill_groups(soup):
+    """Anything on the page tagged data-group="Label" becomes a "Label: a, b, c" line,
+    in page order. data-resume="Full Name" overrides the chip text for the resume."""
+    groups = {}
+    for el in soup.select("[data-group]"):
+        item = " ".join((el.get("data-resume") or el.get_text()).split())
+        groups.setdefault(" ".join(el["data-group"].split()), []).append(item)
+    return [(k, ", ".join(v)) for k, v in groups.items()]
+
 def extract(soup):
     return {
         "name": soup.select_one(".name").get_text(),
@@ -87,6 +96,7 @@ def extract(soup):
         "socials": {a.get_text(strip=True): a["href"] for a in soup.select(".social-row a")},
         "about": [p.get_text() for p in soup.select("#about .prose p")],
         "education": [entry_block(e) for e in soup.select("#education .entry")],
+        "skills": skill_groups(soup),
         "stack": [c.get_text() for c in soup.select("#stack .stack-chip")],
         "experience": [entry_block(e) for e in soup.select("#experience .entry")],
         "projects": [entry_block(e) for e in soup.select("#projects .entry")],
@@ -128,13 +138,17 @@ def entries_section(title, entries):
             head += r" \normalfont{\small(%s)}" % esc(", ".join(e["tags"]))
         out.append(r"\head{%s}{%s}" % (head, esc(e["period"])))
         if e["sub"]:
-            out.append(r"\subline{%s}" % esc(e["sub"]))
+            if e["bullets"]:
+                out.append(r"\subline{%s}" % esc(e["sub"]))
+            else:
+                # no bullets follow: skip the trailing line break, or it leaves an empty line
+                out.append(r"{\itshape %s}" % esc(e["sub"]))
         if e["bullets"]:
             out.append(r"\vspace{-8pt}")
             out.append(r"\begin{itemize}")
             out += [r"\item " + esc(b) for b in e["bullets"]]
             out.append(r"\end{itemize}")
-        out.append(r"\par\vspace{9pt}")
+        out.append(r"\par\vspace{6pt}")
     return out
 
 def build_tex(d):
@@ -178,10 +192,17 @@ def build_tex(d):
                 L.append(esc(e["sub"]) + r"\\[2pt]")
             L.append(r"\par\vspace{-5pt}")
 
-    if d["stack"]:
+    if d["skills"] or d["stack"]:
         L.append(r"\section*{Technical Skills}")
-        L.append(esc(", ".join(d["stack"])))
-        L.append(r"\par\vspace{9pt}")
+        if d["skills"]:
+            L.append(r"\begin{itemize}[label={}, itemsep=0pt, topsep=0pt]")
+            L.append(r"\small")
+            L += [r"\item \textbf{%s}: %s" % (esc(k), esc(v)) for k, v in d["skills"]]
+            L.append(r"\end{itemize}")
+            L.append(r"\par\vspace{5pt}")
+        else:
+            L.append(esc(", ".join(d["stack"])))
+            L.append(r"\par\vspace{9pt}")
 
     L += entries_section("Experience", d["experience"])
     L += entries_section("Projects", d["projects"])
@@ -198,6 +219,8 @@ def main():
     # Same shape as bs.py's requests.get(url).text -> BeautifulSoup(...),
     # just reading the local file instead of fetching it over HTTP.
     soup = BeautifulSoup(HTML_PATH.read_text(encoding="utf-8"), "html.parser")
+    for el in soup.select("[data-resume-skip]"):  # shown on the site, left off the resume
+        el.decompose()
     data = extract(soup)
     tex_source = build_tex(data)
 
