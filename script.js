@@ -238,14 +238,29 @@
   var phoneQuery = window.matchMedia("(max-width: 860px), (pointer: coarse)");
 
   // ======================================================================
-  // THEME (light / dark / dark mythical / auto)
+  // THEME (palette + light / dark / dark mythical / auto)
   // ======================================================================
   var root = document.documentElement;
   var toggle = document.getElementById("themeToggle");
   var themeMenu = document.getElementById("themeMenu");
   var themeOptions = Array.prototype.slice.call(document.querySelectorAll(".theme-option"));
+  var paletteOptions = Array.prototype.slice.call(document.querySelectorAll(".theme-palette-option"));
   var media = window.matchMedia("(prefers-color-scheme: dark)");
   var MODES = ["light", "dark", "cosmos", "auto"];
+  var PALETTES = ["cyber", "nebula"];
+
+  function updatePaletteMenu() {
+    var selected = root.getAttribute("data-palette");
+    paletteOptions.forEach(function (o) {
+      o.setAttribute("aria-pressed", o.getAttribute("data-palette") === selected ? "true" : "false");
+    });
+  }
+  function applyPalette(palette) {
+    if (PALETTES.indexOf(palette) === -1) palette = "cyber";
+    root.setAttribute("data-palette", palette);
+    localStorage.setItem("palette", palette);
+    updatePaletteMenu();
+  }
 
   function effectiveTheme(mode) {
     if (mode === "cosmos") return "dark";
@@ -272,13 +287,14 @@
     localStorage.setItem("theme", mode); // remembered across reloads
     updateThemeMenu();
   }
+  applyPalette(localStorage.getItem("palette") || "cyber");
   applyTheme(localStorage.getItem("theme") || "dark");
 
   media.addEventListener("change", function () {
     if (localStorage.getItem("theme") === "auto") applyTheme("auto");
   });
 
-  // click the corner button -> small pill popup with the three themes
+  // click the corner button -> palette and appearance picker
   function setThemeMenu(open) {
     themeMenu.hidden = !open;
     toggle.setAttribute("aria-expanded", open ? "true" : "false");
@@ -291,6 +307,11 @@
     o.addEventListener("click", function () {
       applyTheme(o.getAttribute("data-mode"), true);
       setThemeMenu(false);
+    });
+  });
+  paletteOptions.forEach(function (o) {
+    o.addEventListener("click", function () {
+      applyPalette(o.getAttribute("data-palette"));
     });
   });
   document.addEventListener("click", function (e) {
